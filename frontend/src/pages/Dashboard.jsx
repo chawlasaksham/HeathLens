@@ -160,7 +160,7 @@ export default function Dashboard() {
               <ChartLineUp size={16} weight="duotone" />
               {selectedTrend.name} {selectedTrend.unit ? `(${selectedTrend.unit})` : ""}
             </div>
-            <div style={{ width: "100%", height: 300 }}>
+            <div style={{ width: "100%", height: 300, minHeight: 260 }}>
               <ResponsiveContainer>
                 <LineChart
                   data={selectedTrend.points.map((p) => ({
