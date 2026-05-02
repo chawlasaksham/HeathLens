@@ -13,6 +13,7 @@ import bcrypt
 import jwt
 import pytesseract
 import fitz  # PyMuPDF
+import numpy as np
 from PIL import Image
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
@@ -456,6 +457,222 @@ async def dashboard_summary(user: dict = Depends(get_current_user)):
         "severity_counts": severity_counts,
         "latest_metrics": list(latest_by_key.values()),
         "trends": list(metrics_by_key.values()),
+    }
+
+
+# -----------------------------
+# ML Predictions — forecast next 3 months per metric
+# -----------------------------
+def _classify_severity(key: str, value: float) -> str:
+    """Rule-based severity using common medical thresholds. Fallback: normal."""
+    k = (key or "").lower()
+    v = float(value)
+    rules = {
+        "fasting_blood_sugar": [(126, "critical"), (100, "warning")],
+        "blood_sugar": [(126, "critical"), (100, "warning")],
+        "glucose": [(126, "critical"), (100, "warning")],
+        "hba1c": [(6.5, "critical"), (5.7, "warning")],
+        "total_cholesterol": [(240, "critical"), (200, "warning")],
+        "ldl_cholesterol": [(160, "critical"), (100, "warning")],
+        "ldl": [(160, "critical"), (100, "warning")],
+        "triglycerides": [(200, "critical"), (150, "warning")],
+        "systolic_bp": [(140, "critical"), (120, "warning")],
+        "diastolic_bp": [(90, "critical"), (80, "warning")],
+        "blood_pressure": [(140, "critical"), (120, "warning")],
+    }
+    # range rules (too-low OR too-high)
+    range_rules = {
+        "hdl_cholesterol": {"low_critical": 30, "low_warning": 40},
+        "hdl": {"low_critical": 30, "low_warning": 40},
+        "hemoglobin": {"low_critical": 10, "low_warning": 12, "high_warning": 17, "high_critical": 18.5},
+        "hgb": {"low_critical": 10, "low_warning": 12, "high_warning": 17, "high_critical": 18.5},
+        "rbc": {"low_critical": 3.8, "low_warning": 4.2, "high_warning": 5.9, "high_critical": 6.5},
+        "wbc": {"low_critical": 3.0, "low_warning": 4.0, "high_warning": 11.0, "high_critical": 15.0},
+        "platelets": {"low_critical": 100, "low_warning": 150, "high_warning": 450, "high_critical": 600},
+    }
+    for rule_key, thresholds in rules.items():
+        if rule_key in k:
+            for threshold, sev in thresholds:
+                if v >= threshold:
+                    return sev
+            return "normal"
+    for rule_key, r in range_rules.items():
+        if rule_key in k:
+            if "low_critical" in r and v <= r["low_critical"]:
+                return "critical"
+            if "high_critical" in r and v >= r["high_critical"]:
+                return "critical"
+            if "low_warning" in r and v <= r["low_warning"]:
+                return "warning"
+            if "high_warning" in r and v >= r["high_warning"]:
+                return "warning"
+            return "normal"
+    return "normal"
+
+
+def _forecast_metric(points: List[Dict[str, Any]], horizon_days: List[int]) -> Dict[str, Any]:
+    """Linear regression forecast over time. Returns historical + forecast arrays."""
+    # Parse & sort by time
+    parsed = []
+    for p in points:
+        try:
+            d = datetime.fromisoformat(p["date"].replace("Z", "+00:00")) if isinstance(p["date"], str) else p["date"]
+            parsed.append((d, float(p["value"])))
+        except Exception:
+            continue
+    parsed.sort(key=lambda x: x[0])
+
+    if not parsed:
+        return {"history": [], "forecast": [], "trend": "stable", "confidence": 0.0, "model": "none"}
+
+    t0 = parsed[0][0]
+    xs = np.array([(d - t0).total_seconds() / 86400.0 for d, _ in parsed], dtype=float)
+    ys = np.array([v for _, v in parsed], dtype=float)
+
+    history = [
+        {"date": d.isoformat(), "value": round(float(v), 3), "type": "history"}
+        for d, v in parsed
+    ]
+
+    if len(parsed) == 1:
+        # Not enough to fit — flat projection
+        last_val = float(ys[0])
+        forecast = []
+        for h in horizon_days:
+            fd = parsed[0][0] + timedelta(days=h)
+            forecast.append({"date": fd.isoformat(), "value": round(last_val, 3), "type": "forecast"})
+        return {
+            "history": history,
+            "forecast": forecast,
+            "trend": "stable",
+            "confidence": 0.0,
+            "model": "flat (insufficient data)",
+        }
+
+    # Span between first & last observation — too tight a span can't extrapolate 90 days
+    span_days = float(xs[-1] - xs[0])
+    if span_days < 7.0:
+        last_val = float(ys[-1])
+        last_date = parsed[-1][0]
+        forecast = []
+        for h in horizon_days:
+            fd = last_date + timedelta(days=h)
+            forecast.append({"date": fd.isoformat(), "value": round(last_val, 3), "type": "forecast"})
+        return {
+            "history": history,
+            "forecast": forecast,
+            "trend": "stable",
+            "confidence": 0.0,
+            "model": "flat (insufficient data)",
+        }
+
+    # Linear fit: y = slope*x + intercept
+    slope, intercept = np.polyfit(xs, ys, 1)
+    y_pred = slope * xs + intercept
+    ss_res = float(np.sum((ys - y_pred) ** 2))
+    ss_tot = float(np.sum((ys - ys.mean()) ** 2))
+    r2 = 1.0 - (ss_res / ss_tot) if ss_tot > 1e-9 else 1.0
+    r2 = max(0.0, min(1.0, r2))
+
+    last_date = parsed[-1][0]
+    last_x = xs[-1]
+    last_val = float(ys[-1])
+    lower_bound = max(0.0, last_val * 0.3)
+    upper_bound = last_val * 3.0 if last_val > 0 else 1.0
+    forecast = []
+    for h in horizon_days:
+        fx = last_x + h
+        fy = float(slope * fx + intercept)
+        # Clamp to physiologically reasonable range (0.3x – 3x of latest)
+        fy = max(lower_bound, min(upper_bound, fy))
+        fd = last_date + timedelta(days=h)
+        forecast.append({"date": fd.isoformat(), "value": round(fy, 3), "type": "forecast"})
+
+    # Trend label — relative slope over history span
+    mean_y = float(ys.mean()) if abs(float(ys.mean())) > 1e-9 else 1.0
+    rel_change = (slope * span_days) / mean_y
+    if rel_change > 0.05:
+        trend = "rising"
+    elif rel_change < -0.05:
+        trend = "falling"
+    else:
+        trend = "stable"
+
+    return {
+        "history": history,
+        "forecast": forecast,
+        "trend": trend,
+        "confidence": round(r2, 3),
+        "model": "linear_regression",
+    }
+
+
+@api.get("/predictions")
+async def predictions(user: dict = Depends(get_current_user)):
+    """Forecast each tracked metric 1/2/3 months ahead using linear regression."""
+    cursor = db.reports.find({"user_id": user["id"]}, {"_id": 0, "raw_text": 0}).sort("created_at", 1)
+    reports = await cursor.to_list(500)
+
+    metrics_by_key: Dict[str, Dict[str, Any]] = {}
+    for r in reports:
+        created = r.get("created_at")
+        for m in (r.get("analysis", {}) or {}).get("metrics", []) or []:
+            key = m.get("key")
+            if not key:
+                continue
+            val = m.get("value")
+            if val is None:
+                continue
+            try:
+                val = float(val)
+            except Exception:
+                continue
+            entry = metrics_by_key.setdefault(
+                key,
+                {
+                    "key": key,
+                    "name": m.get("name", key),
+                    "unit": m.get("unit", ""),
+                    "reference_range": m.get("reference_range", ""),
+                    "points": [],
+                },
+            )
+            entry["points"].append({"date": created, "value": val})
+            # Keep most recent metadata
+            entry["name"] = m.get("name", entry["name"])
+            entry["unit"] = m.get("unit", entry["unit"]) or entry["unit"]
+            entry["reference_range"] = m.get("reference_range", entry["reference_range"]) or entry["reference_range"]
+
+    horizon = [30, 60, 90]  # 1, 2, 3 months
+    results = []
+    for key, entry in metrics_by_key.items():
+        fc = _forecast_metric(entry["points"], horizon)
+        # Severity on the latest forecast value
+        future_val = fc["forecast"][-1]["value"] if fc["forecast"] else None
+        latest_val = entry["points"][-1]["value"] if entry["points"] else None
+        results.append({
+            "key": key,
+            "name": entry["name"],
+            "unit": entry["unit"],
+            "reference_range": entry["reference_range"],
+            "data_points": len(entry["points"]),
+            "history": fc["history"],
+            "forecast": fc["forecast"],
+            "trend": fc["trend"],
+            "confidence": fc["confidence"],
+            "model": fc["model"],
+            "latest_value": round(float(latest_val), 3) if latest_val is not None else None,
+            "latest_severity": _classify_severity(key, latest_val) if latest_val is not None else "normal",
+            "predicted_value": future_val,
+            "predicted_severity": _classify_severity(key, future_val) if future_val is not None else "normal",
+        })
+
+    # Sort by data_points desc then name
+    results.sort(key=lambda x: (-x["data_points"], x["name"].lower()))
+    return {
+        "reports_count": len(reports),
+        "horizon_days": horizon,
+        "metrics": results,
     }
 
 

@@ -10,6 +10,7 @@ import {
   SignOut,
   Leaf,
   Translate,
+  ChartLineUp,
 } from "@phosphor-icons/react";
 import { LANGS } from "../lib/i18n";
 
@@ -22,6 +23,7 @@ export default function Layout({ children }) {
     { to: "/app", label: t.sidebar.dashboard, icon: SquaresFour, end: true, testid: "nav-dashboard" },
     { to: "/app/upload", label: t.sidebar.upload, icon: UploadSimple, testid: "nav-upload" },
     { to: "/app/reports", label: t.sidebar.reports, icon: FileText, testid: "nav-reports" },
+    { to: "/app/trends", label: t.sidebar.trends, icon: ChartLineUp, testid: "nav-trends" },
     { to: "/app/chat", label: t.sidebar.chatbot, icon: ChatCircleDots, testid: "nav-chat" },
   ];
 

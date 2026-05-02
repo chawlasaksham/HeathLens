@@ -1,19 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { api } from "../lib/api";
 import { useLang } from "../contexts/LanguageContext";
 import { SeverityBadge } from "../components/SeverityBadge";
-import { UploadSimple, FileText, ChartLineUp } from "@phosphor-icons/react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from "recharts";
+import { UploadSimple, FileText, ChartLineUp, ArrowRight } from "@phosphor-icons/react";
 
 function StatCard({ label, value, tone = "default", testid }) {
   const toneCls =
@@ -36,30 +27,19 @@ export default function Dashboard() {
   const { t } = useLang();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [selectedKey, setSelectedKey] = useState(null);
 
   useEffect(() => {
     let ignore = false;
     (async () => {
       try {
         const { data } = await api.get("/dashboard/summary");
-        if (!ignore) {
-          setData(data);
-          if (data?.trends?.length) setSelectedKey(data.trends[0].key);
-        }
+        if (!ignore) setData(data);
       } finally {
         if (!ignore) setLoading(false);
       }
     })();
-    return () => {
-      ignore = true;
-    };
+    return () => { ignore = true; };
   }, []);
-
-  const selectedTrend = useMemo(() => {
-    if (!data?.trends || !selectedKey) return null;
-    return data.trends.find((x) => x.key === selectedKey);
-  }, [data, selectedKey]);
 
   if (loading) {
     return <div className="text-muted-foreground" data-testid="dashboard-loading">{t.common.loading}</div>;
@@ -108,7 +88,18 @@ export default function Dashboard() {
 
       {/* Latest metrics */}
       <section>
-        <h2 className="font-display text-2xl tracking-tight font-medium mb-4">{t.dashboard.latest_metrics}</h2>
+        <div className="flex items-center justify-between mb-4 gap-4 flex-wrap">
+          <h2 className="font-display text-2xl tracking-tight font-medium">{t.dashboard.latest_metrics}</h2>
+          <Link
+            to="/app/trends"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-primary/90 transition-colors"
+            data-testid="dashboard-go-trends"
+          >
+            <ChartLineUp size={14} weight="duotone" />
+            {t.sidebar.trends}
+            <ArrowRight size={12} />
+          </Link>
+        </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.latest_metrics.map((m) => (
             <motion.div
@@ -132,68 +123,6 @@ export default function Dashboard() {
             </motion.div>
           ))}
         </div>
-      </section>
-
-      {/* Trends */}
-      <section>
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
-          <h2 className="font-display text-2xl tracking-tight font-medium">{t.dashboard.trends}</h2>
-          {data.trends.length > 0 && (
-            <select
-              value={selectedKey || ""}
-              onChange={(e) => setSelectedKey(e.target.value)}
-              data-testid="trend-metric-select"
-              className="rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-            >
-              {data.trends.map((tr) => (
-                <option key={tr.key} value={tr.key}>
-                  {tr.name}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        {selectedTrend ? (
-          <div className="card-tactile p-6" data-testid="trend-chart-card">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-              <ChartLineUp size={16} weight="duotone" />
-              {selectedTrend.name} {selectedTrend.unit ? `(${selectedTrend.unit})` : ""}
-            </div>
-            <div style={{ width: "100%", height: 300, minHeight: 260 }}>
-              <ResponsiveContainer>
-                <LineChart
-                  data={selectedTrend.points.map((p) => ({
-                    ...p,
-                    date: new Date(p.date).toLocaleDateString(),
-                  }))}
-                  margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
-                >
-                  <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
-                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "hsl(var(--card))",
-                      border: "1px solid hsl(var(--border))",
-                      borderRadius: 8,
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="value"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: "hsl(var(--primary))" }}
-                    activeDot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        ) : (
-          <div className="text-muted-foreground">{t.dashboard.select_metric}</div>
-        )}
       </section>
     </div>
   );

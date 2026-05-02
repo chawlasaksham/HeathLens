@@ -13,6 +13,7 @@ import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Reports from "./pages/Reports";
 import ReportDetail from "./pages/ReportDetail";
+import Trends from "./pages/Trends";
 import Chatbot from "./pages/Chatbot";
 
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -60,6 +61,16 @@ function AppRoutes() {
           <ProtectedRoute>
             <Layout>
               <ReportDetail />
+            </Layout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/app/trends"
+        element={
+          <ProtectedRoute>
+            <Layout>
+              <Trends />
             </Layout>
           </ProtectedRoute>
         }
