@@ -1,0 +1,115 @@
+{
+  "theme": "Light",
+  "archetype": "Archetype 1: Organic & Earthy",
+  "aesthetics": "Fresh, distinctive medical-tech. Pristine, tactile, and warmly structured. Replaces clinical cold blue with calm sage, bone white, and sharp terracotta accents. The UI feels reassuring, accessible, and high-end.",
+  "colors": {
+    "background": "#F9F8F6",
+    "foreground": "#2C3B2E",
+    "card": "#FFFFFF",
+    "card_foreground": "#2C3B2E",
+    "primary": "#4A6B53",
+    "primary_foreground": "#FFFFFF",
+    "secondary": "#E3E7E0",
+    "secondary_foreground": "#2C3B2E",
+    "accent": "#D87D61",
+    "accent_foreground": "#FFFFFF",
+    "muted": "#EFEFEA",
+    "muted_foreground": "#78857B",
+    "border": "#E3E7E0",
+    "ring": "#4A6B53",
+    "severity_critical": "#D87D61",
+    "severity_warning": "#E8A855",
+    "severity_normal": "#6B8E7B"
+  },
+  "typography": {
+    "heading_font": "Outfit",
+    "body_font": "Work Sans",
+    "heading_strategy": "Tight letter spacing (tracking-tight), elegant weights. NO Inter for headings.",
+    "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight font-medium text-foreground",
+    "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-medium text-foreground",
+    "h3": "text-xl sm:text-2xl tracking-tight font-medium text-foreground",
+    "h4": "text-lg sm:text-xl tracking-tight font-medium text-foreground",
+    "body": "text-base leading-relaxed text-muted-foreground",
+    "overline": "text-xs font-bold uppercase tracking-[0.2em] text-primary"
+  },
+  "spacing_and_layout": {
+    "philosophy": "Generous Spacing: Use p-6 to p-12 for containers, letting complex medical data breathe. Negative space is essential for a calming effect.",
+    "landing_page_grid": "MODE A: TETRIS GRID. Asymmetrical bento grid (grid-cols-1 md:grid-cols-12, gap-8). Use col-span-8 and col-span-4 mixes.",
+    "dashboard_grid": "MODE B: CONTROL ROOM GRID. Dense but clean (grid-cols-1 md:grid-cols-3 lg:grid-cols-4, gap-6). Widget cards must stretch vertically (h-full).",
+    "alignment": "Optical alignment over geometrical. Left-align dense data, charts, and metrics for readability. Never center by default."
+  },
+  "surface_strategies": {
+    "landing_nav": "Crystal Glassmorphism: bg-white/70 backdrop-blur-xl border-b border-white/40 shadow-sm.",
+    "dashboard_cards": "Tactile Neumorphism: Flat white background (bg-white), 1px subtle border (border-border), soft ambient shadow (shadow-sm). Hover: -translate-y-1, shadow-md.",
+    "auth_panel": "Solid white card floating on abstract organic background.",
+    "radius": "Subtle roundness: rounded-xl for main containers, rounded-lg for buttons."
+  },
+  "components": {
+    "buttons": "Shadcn based. Primary uses #4A6B53. Crisp edges, slight radius (rounded-lg).",
+    "cards": "Shadcn Card. Customize to remove heavy default shadows. Add p-6 padding inside cards.",
+    "inputs": "Shadcn Input. Muted background on focus, distinct primary ring.",
+    "badges": "Used for Severity Indicators. Rounded-full, px-3 py-1 text-xs font-medium.",
+    "charts": "Shadcn Charts (Recharts). Use primary, severity_warning, and severity_critical colors for line/bar charts representing trends.",
+    "chatbot_panel": "Fixed side sheet (Shadcn Sheet) or floating bento card. Differentiated by slight background tint (e.g., bg-[#E3E7E0]/30).",
+    "file_upload": "Drag-and-drop zone with dashed border, muted background, central icon (Phosphor icons).",
+    "timeline": "Custom HTML/Tailwind vertical line with overlapping dots for report history."
+  },
+  "motion_and_interactions": {
+    "hover_states": "Always define text color on hover. E.g., hover:bg-primary/90 hover:text-white. Hover state should be lighter hue of active.",
+    "focus_states": "focus:ring-2 focus:ring-ring focus:outline-none focus:ring-offset-2.",
+    "page_transitions": "Framer motion staggered fade-in for dashboard widgets (y: 10, opacity: 0 -> 1).",
+    "charts": "Smooth rendering animations enabled in Recharts."
+  },
+  "accessibility": {
+    "contrast": "Ensure APCA contrast standards. Dark olive text on bone white backgrounds. Use text-shadow on hero imagery if needed.",
+    "motion": "Respect prefers-reduced-motion via Tailwind media queries.",
+    "testing": "All interactive elements MUST use role-based, kebab-case data-testid attributes."
+  },
+  "icons_and_assets": {
+    "icon_library": "@phosphor-icons/react",
+    "icon_style": "Duotone or Regular weight. No clunky filled icons.",
+    "media": [
+      {
+        "category": "landing_hero",
+        "url": "https://images.unsplash.com/photo-1758691462814-485c3672e447?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwxfHxkb2N0b3IlMjByZXZpZXdpbmclMjBkb2N1bWVudHxlbnwwfHx8fDE3Nzc3MzYzNTJ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Doctor writing on clipboard in office - perfect for smart analysis hero"
+      },
+      {
+        "category": "landing_feature_clinic",
+        "url": "https://images.unsplash.com/photo-1777269749032-d8d458ae594d?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBjbGVhbiUyMG1lZGljYWwlMjBjbGluaWN8ZW58MHx8fHwxNzc3NzM2MzUyfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Modern clean medical clinic corridor"
+      },
+      {
+        "category": "auth_background",
+        "url": "https://images.unsplash.com/photo-1714119486465-9a8fd405106b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NTN8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMHdhcm0lMjBwYXN0ZWwlMjB0ZXh0dXJlfGVufDB8fHx8MTc3NzczNjM1Mnww&ixlib=rb-4.1.0&q=85",
+        "description": "Abstract warm pastel texture - painting of a white, beige, and black wave"
+      },
+      {
+        "category": "dashboard_demo",
+        "url": "https://images.unsplash.com/photo-1763718528755-4bca23f82ac3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAxODF8MHwxfHNlYXJjaHwxfHxob3NwaXRhbCUyMGRhc2hib2FyZHxlbnwwfHx8fDE3Nzc3MzYzNTN8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Employer dashboard showing application trends and key metrics"
+      },
+      {
+         "category": "patient_avatar_placeholder",
+         "url": "https://images.unsplash.com/photo-1550792404-f62d4ce3bb3e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2NDJ8MHwxfHNlYXJjaHwyfHxwZWFjZWZ1bCUyMHBhdGllbnQlMjBoZWFsdGh8ZW58MHx8fHwxNzc3NzM2MzQyfDA&ixlib=rb-4.1.0&q=85",
+         "description": "Woman holding cup - peaceful patient placeholder"
+      }
+    ]
+  },
+  "testing_attributes_examples": [
+    "data-testid='upload-report-button'",
+    "data-testid='language-toggle'",
+    "data-testid='chatbot-input'"
+  ],
+  "instructions_to_main_agent": [
+    "Install and use @phosphor-icons/react for all icons.",
+    "Update index.css and tailwind.config.js to map these exact hex codes to HSL CSS variables.",
+    "Use Framer Motion for Drag-and-Drop file uploads and staggered dashboard widget loading.",
+    "For the dashboard, use Shadcn UI components but heavily customize the spacing (p-6/p-8 inside cards) and borders (1px solid border-border, no heavy dropshadows).",
+    "Ensure 'data-testid' is present on all interactive elements.",
+    "Implement the Severity Badges using conditional rendering tied to the severity_critical, severity_warning, and severity_normal colors.",
+    "Integrate multilingual support (EN/HI) smoothly without breaking the layout; use standard i18n practices.",
+    "Use Recharts (via Shadcn Charts) for health metrics trends (e.g., Blood Sugar, Blood Pressure), using the defined semantic colors.",
+    "Never use generic placeholder images like via.placeholder.com. ONLY use the media URLs provided here."
+  ]
+}
