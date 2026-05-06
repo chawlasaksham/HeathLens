@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
-
+from google import genai
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Form, Request, Response, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
@@ -26,6 +26,9 @@ from pydantic import BaseModel, EmailStr, Field
 
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
+
+gemini_client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+print(gemini_client.models.list())
 # --- Config ---
 JWT_SECRET = os.environ["JWT_SECRET"]
 JWT_ALG = "HS256"
@@ -52,7 +55,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+# genai.configure(api_key=os.environ["GEMINI_API_KEY"])
 # -----------------------------
 # Auth utilities
 # -----------------------------
@@ -700,14 +703,29 @@ async def chat(body: ChatIn, user: dict = Depends(get_current_user)):
     session_id = body.session_id or f"chat-{user['id']}"
     system = CHAT_SYSTEM_PROMPT.format(language_name=lang_name) + context_text
 
-    chat_obj = LlmChat(
-        api_key=EMERGENT_LLM_KEY,
-        session_id=session_id,
-        system_message=system,
-    ).with_model("gemini", "gemini-3-flash-preview")
+    
+    prompt = f"""
+    {system}
 
+    User: {body.message}
+    """
     try:
-        reply = await chat_obj.send_message(UserMessage(text=body.message))
+        models = gemini_client.models.list()
+
+        model_name = None
+        for m in models:
+            if "gemini" in m.name:
+                model_name = m.name
+                break
+
+        response = gemini_client.models.generate_content(
+            model=model_name,
+            contents=prompt
+        )
+
+        reply = response.text
+
+        
     except Exception as e:
         logger.exception("Chat failed")
         raise HTTPException(status_code=500, detail=f"Chat failed: {e}")
